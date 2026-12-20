@@ -1,263 +1,415 @@
-"use strict";
-
-/* ===================================================================
-   College Event Management – workflow documentation page
-   Matches n8n workflow "My workflow" (7SlPKw4hFFNUtAnW)
-   Routing:  body.action    -> "registration" | "events"
-             body.operation -> "create" | "update" | "get" | "getAll"  (events only)
-   =================================================================== */
-
-// ---------- Data ----------
-const N8N_WEBHOOK_URL = "https://misty0804.app.n8n.cloud/webhook/479d8d04-fd96-4492-9f96-4f499847a2da";
-
-async function submitToN8n(payload) {
-const NODES = [
-  ["Webhook", "Webhook", "POST entry point. Responds via a Respond to Webhook node."],
-  ["If", "If", "Checks body.action is not empty."],
-  ["Respond to Webhook", "Respond to Webhook", "JSON {success:false, message:'please fill in all required fields.'}"],
-  ["Switch1", "Switch", "Routes body.action: registration (output 0) or events (output 1)."],
-  ["If1", "If", "Registration: studentName, studentEmail, collegeName, selectedEvent must be present."],
-  ["Respond to Webhook2", "Respond to Webhook", "Text 'Invalid details'."],
-  ["Get many rows", "Supabase", "Reads all rows of the student registration table."],
-  ["If2", "If", "Checks whether a record with an id exists."],
-  ["Respond to Webhook1", "Respond to Webhook", "Text 'already registered'."],
-  ["Create a row", "Supabase", "Inserts the student (auto-map input data)."],
-  ["Respond to Webhook3", "Respond to Webhook", "Text 'Student Registered'."],
-  ["Switch", "Switch", "Routes body.operation: create, update, get, getAll (getAll is not connected)."],
-  ["If5", "If", "operation = create."],
-  ["Respond to Webhook6", "Respond to Webhook", "Text 'invalid'."],
-  ["If3", "If", "Create: event_name, event_data, event_venue, event_description present."],
-  ["Create a row1", "Supabase", "Inserts a row into Events table."],
-  ["Respond to Webhook5", "Respond to Webhook", "Text 'Success'."],
-  ["Respond to Webhook4", "Respond to Webhook", "Text 'Invalid Details'."],
-  ["If4", "If", "operation = update."],
-  ["Respond to Webhook9", "Respond to Webhook", "Text 'invalid data'."],
-  ["If7", "If", "Update: id, event_name, event_date, venue present (loose type check)."],
-  ["Update a row", "Supabase", "Updates a row in Events table."],
-  ["Respond to Webhook7", "Respond to Webhook", "Text 'event updated successfully'."],
-  ["Respond to Webhook8", "Respond to Webhook", "Text 'invalid data'."],
-  ["If6", "If", "operation = get."],
-  ["Respond to Webhook12", "Respond to Webhook", "Text 'invalid data'."],
-  ["If8", "If", "Get: id, event_name, event_date, venue present (loose type check)."],
-  ["Get a row", "Supabase", "Reads one row from Events table."],
-  ["Respond to Webhook10", "Respond to Webhook", "Responds with the default output (row data)."],
-  ["Respond to Webhook11", "Respond to Webhook", "Text 'invalid data'."]
-];
-
-const ISSUES = [
-  ["done", "Fixed: conflicting routing field", "The event Switch and If4/If5/If6 now read body.operation, so body.action can be 'events' while operation is create/update/get. Saved as a draft: publish for it to take effect on the live URL."],
-  ["done", "Fixed: numeric ids", "If7 and If8 use loose type validation so a numeric id (for example 1) no longer fails the check."],
-  ["high", "Table name mismatch", "Get many rows reads 'student registration' but Create a row writes 'student registeration'. One of them is misspelled."],
-  ["high", "Duplicate check does not compare the student", "Get many rows returns every row and If2 only checks that an id exists, so any existing row gives 'already registered'. Filter by studentEmail and selectedEvent. With an empty table, Get many rows returns no items and Create a row never runs."],
-  ["high", "If2 expression is not evaluated", "If2 uses {{$json.id}} without the leading '=', so it is treated as literal text and is always non-empty."],
-  ["warn", "getAll branch is unconnected", "Switch output 3 (getAll) leads nowhere, so that request gets no response."],
-  ["warn", "Inconsistent field names", "Create uses event_data/event_venue, update/get use event_date/venue. Confirm the Events table columns."],
-  ["warn", "Get validation is too strict", "Fetching an event should only need an id. If8 also requires name, date and venue."],
-  ["warn", "Create/Update do not map columns", "Create a row1 and Update a row have no fields configured, so they may insert or update nothing."],
-  ["low", "Only partly tested", "Only the update path was verified, and with simulated Supabase output. Create, get and registration are untested."]
-];
-
-const SEVERITY_LABEL = { done: "Fixed", high: "High", warn: "Medium", low: "Info" };
-
-// Fields required per request type (mirrors the If nodes in the workflow)
-const FIELDS = {
-  registration: ["studentName", "studentEmail", "collegeName", "selectedEvent"],
-  create: ["event_name", "event_data", "event_venue", "event_description"],
-  update: ["id", "event_name", "event_date", "venue"],
-  get: ["id", "event_name", "event_date", "venue"]
+const DEFAULT_WEBHOOK_URL = "https://misty0804.app.n8n.cloud/webhook/479d8d04-fd96-4492-9f96-4f499847a2da";
+const STORAGE_KEYS = {
+  events: "cem_events_v1",
+  students: "cem_students_v1",
+  webhookUrl: "cem_webhook_url_v1"
 };
 
-// ---------- Helpers ----------
-const $ = (selector, root = document) => root.querySelector(selector);
-const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+let state = {
+  events: loadJson(STORAGE_KEYS.events, []),
+  students: loadJson(STORAGE_KEYS.students, []),
+  webhookUrl: localStorage.getItem(STORAGE_KEYS.webhookUrl) || DEFAULT_WEBHOOK_URL
+};
 
-function el(tag, props = {}, ...children) {
-  const node = document.createElement(tag);
-  Object.entries(props).forEach(([key, value]) => {
-    if (key === "className") node.className = value;
-    else if (key === "dataset") Object.assign(node.dataset, value);
-    else node[key] = value;
-  });
-  children.forEach((child) => node.append(child));
-  return node;
+const els = {
+  tabs: document.querySelectorAll(".tab"),
+  views: document.querySelectorAll(".view"),
+  toast: document.getElementById("toast"),
+  eventSearch: document.getElementById("eventSearch"),
+  newEventBtn: document.getElementById("newEventBtn"),
+  eventGrid: document.getElementById("eventGrid"),
+  eventEmpty: document.getElementById("eventEmpty"),
+  regForm: document.getElementById("regForm"),
+  regEvent: document.getElementById("regEvent"),
+  regHint: document.getElementById("regHint"),
+  studentSearch: document.getElementById("studentSearch"),
+  studentFilter: document.getElementById("studentFilter"),
+  exportBtn: document.getElementById("exportBtn"),
+  studentBody: document.getElementById("studentBody"),
+  studentEmpty: document.getElementById("studentEmpty"),
+  eventDialog: document.getElementById("eventDialog"),
+  eventForm: document.getElementById("eventForm"),
+  eventDialogTitle: document.getElementById("eventDialogTitle"),
+  cancelEvent: document.getElementById("cancelEvent"),
+  saveEvent: document.getElementById("saveEvent"),
+  settingsBtn: document.getElementById("settingsBtn"),
+  settingsDialog: document.getElementById("settingsDialog"),
+  settingsForm: document.getElementById("settingsForm"),
+  webhookUrl: document.getElementById("webhookUrl"),
+  clearData: document.getElementById("clearData"),
+  closeSettings: document.getElementById("closeSettings")
+};
+
+function loadJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
 }
 
-function shellQuote(text) {
-  return `'${String(text).replace(/'/g, `'\\''`)}'`;
+function saveState() {
+  localStorage.setItem(STORAGE_KEYS.events, JSON.stringify(state.events));
+  localStorage.setItem(STORAGE_KEYS.students, JSON.stringify(state.students));
+  localStorage.setItem(STORAGE_KEYS.webhookUrl, state.webhookUrl);
 }
 
-// ---------- Tabs ----------
-function initTabs() {
-  const tabs = $$(".tab");
-  const panels = $$(".panel");
-  tabs.forEach((tab) => {
-    tab.addEventListener("click", () => {
-      tabs.forEach((t) => t.classList.toggle("active", t === tab));
-      panels.forEach((p) => p.classList.toggle("active", p.id === tab.dataset.target));
+let toastTimer;
+function showToast(message, isError = false) {
+  clearTimeout(toastTimer);
+  els.toast.textContent = message;
+  els.toast.classList.toggle("error", isError);
+  els.toast.classList.add("show");
+  toastTimer = setTimeout(() => els.toast.classList.remove("show"), 3200);
+}
+
+function isPastEvent(dateStr) {
+  if (!dateStr) return false;
+  const today = new Date().toISOString().slice(0, 10);
+  return dateStr < today;
+}
+
+function switchView(viewName) {
+  els.tabs.forEach((tab) => tab.classList.toggle("active", tab.dataset.view === viewName));
+  els.views.forEach((view) => view.classList.toggle("active", view.id === viewName));
+  if (viewName === "register") syncEventSelects();
+  if (viewName === "students") renderStudents();
+}
+
+function syncEventSelects() {
+  const names = [...new Set(state.events.map((e) => e.name).filter(Boolean))];
+  const currentReg = els.regEvent.value;
+  const currentFilter = els.studentFilter.value;
+
+  els.regEvent.innerHTML = "";
+  if (names.length === 0) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "Add an event first";
+    els.regEvent.appendChild(opt);
+    els.regHint.textContent = "No events available yet. Create one in the Events tab.";
+  } else {
+    names.forEach((name) => {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      els.regEvent.appendChild(opt);
     });
+    if (names.includes(currentReg)) els.regEvent.value = currentReg;
+    els.regHint.textContent = "";
+  }
+
+  els.studentFilter.innerHTML = '<option value="">All events</option>';
+  names.forEach((name) => {
+    const opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    els.studentFilter.appendChild(opt);
   });
+  if (names.includes(currentFilter)) els.studentFilter.value = currentFilter;
 }
 
-// ---------- Flow branch highlight ----------
-function initFlow() {
-  const chips = $$(".chip");
-  const regLane = $('.lane[data-lane="reg"]');
-  const eventsLane = $('.lane[data-lane="events"]');
-  const subs = $$(".sub");
+function renderEvents() {
+  const q = els.eventSearch.value.trim().toLowerCase();
+  const filtered = state.events.filter((ev) =>
+    `${ev.name} ${ev.venue} ${ev.description}`.toLowerCase().includes(q)
+  );
 
-  chips.forEach((chip) => {
-    chip.addEventListener("click", () => {
-      chips.forEach((c) => c.classList.toggle("active", c === chip));
-      const branch = chip.dataset.branch;
+  els.eventGrid.innerHTML = "";
+  els.eventEmpty.style.display = filtered.length === 0 ? "block" : "none";
 
-      [regLane, eventsLane, ...subs].forEach((node) => node && node.classList.remove("dim"));
-      if (branch === "all") return;
+  filtered.forEach((ev) => {
+    const past = isPastEvent(ev.date);
+    const count = state.students.filter((s) => s.selectedEvent === ev.name).length;
 
-      if (branch === "reg") {
-        eventsLane?.classList.add("dim");
-        return;
-      }
-      regLane?.classList.add("dim");
-      subs.forEach((sub) => {
-        if (sub.dataset.lane !== branch) sub.classList.add("dim");
-      });
+    const card = document.createElement("article");
+    card.className = "card event";
+
+    const title = document.createElement("h3");
+    title.textContent = ev.name;
+
+    const dateP = document.createElement("p");
+    dateP.className = "meta";
+    dateP.textContent = `Date: ${ev.date || "TBD"}`;
+
+    const venueP = document.createElement("p");
+    venueP.className = "meta";
+    venueP.textContent = `Venue: ${ev.venue || "TBD"}`;
+
+    const descP = document.createElement("p");
+    descP.className = "meta";
+    descP.textContent = ev.description || "";
+
+    const badge = document.createElement("span");
+    badge.className = past ? "badge past" : "badge";
+    badge.textContent = past ? "Completed" : `${count} registered`;
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.textContent = "Edit";
+    editBtn.addEventListener("click", () => openEventDialog(ev));
+
+    actions.appendChild(editBtn);
+    card.append(title, dateP, venueP, descP, badge, actions);
+    els.eventGrid.appendChild(card);
+  });
+
+  syncEventSelects();
+}
+
+function renderStudents() {
+  const q = els.studentSearch.value.trim().toLowerCase();
+  const eventFilter = els.studentFilter.value;
+
+  const filtered = state.students.filter((s) => {
+    const matchesEvent = !eventFilter || s.selectedEvent === eventFilter;
+    const matchesQuery =
+      !q ||
+      `${s.studentName} ${s.studentEmail} ${s.collegeName} ${s.selectedEvent}`
+        .toLowerCase()
+        .includes(q);
+    return matchesEvent && matchesQuery;
+  });
+
+  els.studentBody.innerHTML = "";
+  els.studentEmpty.style.display = filtered.length === 0 ? "block" : "none";
+
+  filtered.forEach((s) => {
+    const tr = document.createElement("tr");
+    [s.studentName, s.studentEmail, s.collegeName, s.selectedEvent, s.registeredAt].forEach((val) => {
+      const td = document.createElement("td");
+      td.textContent = val || "";
+      tr.appendChild(td);
     });
+    els.studentBody.appendChild(tr);
   });
 }
 
-// ---------- Node table ----------
-function initNodeTable() {
-  const tbody = $("#nodeTable tbody");
-  const search = $("#nodeSearch");
+async function postToWebhook(payload) {
+  const url = state.webhookUrl.trim();
+  if (!url) throw new Error("Webhook URL is not configured in Settings.");
 
-  function render(filter = "") {
-    const query = filter.trim().toLowerCase();
-    tbody.replaceChildren();
-    NODES.filter((row) => row.join(" ").toLowerCase().includes(query)).forEach((row) => {
-      const tr = el("tr");
-      row.forEach((cell) => tr.append(el("td", { textContent: cell })));
-      tbody.append(tr);
-    });
-    if (!tbody.children.length) {
-      const td = el("td", { colSpan: 3, textContent: "No nodes match your search." });
-      tbody.append(el("tr", {}, td));
-    }
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+
+  const text = await res.text();
+  if (!res.ok) {
+    throw new Error(text || `Webhook returned HTTP ${res.status}`);
   }
-
-  render();
-  search.addEventListener("input", (event) => render(event.target.value));
+  return text;
 }
 
-// ---------- Issues ----------
-function initIssues() {
-  const list = $("#issueList");
-  ISSUES.forEach(([severity, title, text]) => {
-    const li = el("li", { className: severity });
-    li.append(
-      el("span", { className: "sev", textContent: SEVERITY_LABEL[severity] }),
-      el("strong", { textContent: `${title}: ` }),
-      document.createTextNode(text)
-    );
-    list.append(li);
-  });
+function openEventDialog(existing = null) {
+  els.eventForm.reset();
+  els.eventForm.querySelectorAll(".invalid").forEach((el) => el.classList.remove("invalid"));
+
+  if (existing) {
+    els.eventDialogTitle.textContent = "Edit event";
+    els.eventForm.localId.value = existing.localId;
+    els.eventForm.name.value = existing.name;
+    els.eventForm.date.value = existing.date;
+    els.eventForm.venue.value = existing.venue;
+    els.eventForm.description.value = existing.description;
+    els.eventForm.dbId.value = existing.dbId || "";
+  } else {
+    els.eventDialogTitle.textContent = "New event";
+    els.eventForm.localId.value = "";
+  }
+
+  els.eventDialog.showModal();
 }
 
-// ---------- Request builder ----------
-function initRequestBuilder() {
-  const select = $("#rbAction");
-  const fieldsBox = $("#rbFields");
-  const output = $("#rbOutput code");
-  const urlInput = $("#rbUrl");
-
-  function renderFields() {
-    fieldsBox.replaceChildren();
-    FIELDS[select.value].forEach((field) => {
-      const id = `rb_${field}`;
-      const input = el("input", { type: "text", id, name: field });
-      input.dataset.field = field;
-      fieldsBox.append(el("label", { htmlFor: id, textContent: field }), input);
-    });
-  }
-
-  function collectValues() {
-    const values = {};
-    $$("input[data-field]", fieldsBox).forEach((input) => {
-      values[input.dataset.field] = input.value.trim();
-    });
-    return values;
-  }
-
-  // Same shape the workflow reads: body.action, body.operation, body.data.*
-  function buildPayload() {
-    const type = select.value;
-    const values = collectValues();
-    if (type === "registration") return { action: "registration", ...values };
-    return { action: "events", operation: type, data: values };
-  }
-
-  function missingFields() {
-    return Object.entries(collectValues())
-      .filter(([, value]) => value === "")
-      .map(([key]) => key);
-  }
-
-  function showPayload() {
-    const missing = missingFields();
-    const note = missing.length
-      ? `// Missing: ${missing.join(", ")} (the workflow would answer "Invalid ...")\n`
-      : "";
-    output.textContent = note + JSON.stringify(buildPayload(), null, 2);
-  }
-
-  select.addEventListener("change", () => {
-    renderFields();
-    showPayload();
+function validateForm(form) {
+  let valid = true;
+  form.querySelectorAll("[required]").forEach((input) => {
+    const ok = Boolean(input.value.trim());
+    input.classList.toggle("invalid", !ok);
+    if (!ok) valid = false;
   });
-
-  $("#rbBuild").addEventListener("click", showPayload);
-
-  $("#rbCopy").addEventListener("click", async () => {
-    const url = urlInput.value.trim();
-    const command =
-      `curl -X POST ${shellQuote(url)} ` +
-      `-H 'Content-Type: application/json' ` +
-      `-d ${shellQuote(JSON.stringify(buildPayload()))}`;
-    try {
-      await navigator.clipboard.writeText(command);
-      output.textContent = `cURL copied:\n${command}`;
-    } catch {
-      output.textContent = command;
-    }
-  });
-
-  $("#rbSend").addEventListener("click", async () => {
-    const url = urlInput.value.trim();
-    if (!url) {
-      output.textContent = "Please enter the webhook URL.";
-      return;
-    }
-    output.textContent = "Sending...";
-    try {
-      const response = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(buildPayload())
-      });
-      output.textContent = `HTTP ${response.status}\n\n${await response.text()}`;
-    } catch (error) {
-      output.textContent = `Request failed (network or CORS): ${error.message}`;
-    }
-  });
-
-  renderFields();
-  showPayload();
+  return valid;
 }
 
-// ---------- Init ----------
-document.addEventListener("DOMContentLoaded", () => {
-  initTabs();
-  initFlow();
-  initNodeTable();
-  initIssues();
-  initRequestBuilder();
+els.tabs.forEach((tab) => {
+  tab.addEventListener("click", () => switchView(tab.dataset.view));
 });
+
+els.eventSearch.addEventListener("input", renderEvents);
+els.studentSearch.addEventListener("input", renderStudents);
+els.studentFilter.addEventListener("change", renderStudents);
+
+els.newEventBtn.addEventListener("click", () => openEventDialog(null));
+els.cancelEvent.addEventListener("click", () => els.eventDialog.close());
+
+els.eventForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!validateForm(els.eventForm)) {
+    showToast("Please fill in all required event fields.", true);
+    return;
+  }
+
+  const localId = els.eventForm.localId.value || crypto.randomUUID();
+  const dbIdRaw = els.eventForm.dbId.value.trim();
+  const isUpdate = Boolean(els.eventForm.localId.value);
+
+  const eventRecord = {
+    localId,
+    dbId: dbIdRaw ? Number(dbIdRaw) || dbIdRaw : "",
+    name: els.eventForm.name.value.trim(),
+    date: els.eventForm.date.value,
+    venue: els.eventForm.venue.value.trim(),
+    description: els.eventForm.description.value.trim()
+  };
+
+  els.saveEvent.disabled = true;
+  try {
+    const payload = isUpdate
+      ? {
+          action: "events",
+          operation: "update",
+          data: {
+            id: eventRecord.dbId || eventRecord.localId,
+            event_name: eventRecord.name,
+            event_date: eventRecord.date,
+            venue: eventRecord.venue
+          }
+        }
+      : {
+          action: "events",
+          operation: "create",
+          data: {
+            event_name: eventRecord.name,
+            event_data: eventRecord.date,
+            event_venue: eventRecord.venue,
+            event_description: eventRecord.description
+          }
+        };
+
+    const reply = await postToWebhook(payload);
+
+    if (isUpdate) {
+      state.events = state.events.map((ev) => (ev.localId === localId ? eventRecord : ev));
+    } else {
+      state.events.push(eventRecord);
+    }
+    saveState();
+    renderEvents();
+    els.eventDialog.close();
+    showToast(reply || (isUpdate ? "Event updated." : "Event created."));
+  } catch (err) {
+    showToast(`Webhook error: ${err.message}`, true);
+  } finally {
+    els.saveEvent.disabled = false;
+  }
+});
+
+els.regForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!validateForm(els.regForm)) {
+    showToast("Please complete all registration fields.", true);
+    return;
+  }
+
+  const studentName = els.regForm.studentName.value.trim();
+  const studentEmail = els.regForm.studentEmail.value.trim().toLowerCase();
+  const collegeName = els.regForm.collegeName.value.trim();
+  const selectedEvent = els.regForm.selectedEvent.value;
+
+  const eventObj = state.events.find((ev) => ev.name === selectedEvent);
+  if (eventObj && isPastEvent(eventObj.date)) {
+    showToast("Cannot register for a completed event.", true);
+    return;
+  }
+
+  const duplicate = state.students.some(
+    (s) => s.studentEmail.toLowerCase() === studentEmail && s.selectedEvent === selectedEvent
+  );
+  if (duplicate) {
+    showToast("Already registered for this event.", true);
+    return;
+  }
+
+  const submitBtn = els.regForm.querySelector('button[type="submit"]');
+  submitBtn.disabled = true;
+
+  try {
+    const payload = {
+      action: "registration",
+      studentName,
+      studentEmail,
+      collegeName,
+      selectedEvent
+    };
+
+    const reply = await postToWebhook(payload);
+    state.students.push({
+      studentName,
+      studentEmail,
+      collegeName,
+      selectedEvent,
+      registeredAt: new Date().toLocaleString()
+    });
+    saveState();
+    els.regForm.reset();
+    syncEventSelects();
+    showToast(reply || "Student Registered");
+  } catch (err) {
+    showToast(`Registration failed: ${err.message}`, true);
+  } finally {
+    submitBtn.disabled = false;
+  }
+});
+
+els.exportBtn.addEventListener("click", () => {
+  if (state.students.length === 0) {
+    showToast("No registrations to export.", true);
+    return;
+  }
+  const headers = ["Name", "Email", "College", "Event", "Registered"];
+  const rows = state.students.map((s) =>
+    [s.studentName, s.studentEmail, s.collegeName, s.selectedEvent, s.registeredAt]
+      .map((v) => `"${String(v || "").replace(/"/g, '""')}"`)
+      .join(",")
+  );
+  const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "event-registrations.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+els.settingsBtn.addEventListener("click", () => {
+  els.webhookUrl.value = state.webhookUrl;
+  els.settingsDialog.showModal();
+});
+
+els.closeSettings.addEventListener("click", () => els.settingsDialog.close());
+
+els.settingsForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  state.webhookUrl = els.webhookUrl.value.trim() || DEFAULT_WEBHOOK_URL;
+  saveState();
+  els.settingsDialog.close();
+  showToast("Settings saved.");
+});
+
+els.clearData.addEventListener("click", () => {
+  state.events = [];
+  state.students = [];
+  saveState();
+  renderEvents();
+  renderStudents();
+  els.settingsDialog.close();
+  showToast("Local data cleared.");
+});
+
+renderEvents();
+renderStudents();
