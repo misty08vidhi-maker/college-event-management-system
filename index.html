@@ -1,149 +1,113 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>College Event Management</title>
-
-    <!-- Connect CSS file -->
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>College Event Management</title>
+  <!-- Connect CSS file -->
+  <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
+  <!-- Navigation Bar -->
+  <header>
+    <nav class="navbar" aria-label="Primary navigation">
+      <a href="#home" class="logo">CampusEvents</a>
+      <ul class="nav-links">
+        <li><a href="#home">Home</a></li>
+        <li><a href="#events">Events</a></li>
+        <li><a href="#about">About</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+      <a href="#events" class="nav-btn">Explore Events</a>
+    </nav>
+  </header>
 
-    <!-- Navigation Bar -->
-    <header>
-        <nav class="navbar">
-            <h2 class="logo">CampusEvents</h2>
-
-            <ul class="nav-links">
-                <li><a href="#home">Home</a></li>
-                <li><a href="#events">Events</a></li>
-                <li><a href="#about">About</a></li>
-                <li><a href="#contact">Contact</a></li>
-            </ul>
-
-            <a href="#events" class="nav-btn">Explore Events</a>
-        </nav>
-    </header>
-
-    <!-- Home Section -->
-    <section id="home" class="hero">
-
-        <div class="hero-content">
-            <h1>Discover. Participate. Celebrate.</h1>
-
-            <p>
-                Your one-stop platform to explore college events,
-                register for activities and create unforgettable memories.
-            </p>
-
-            <a href="#events" class="main-btn">Explore Events</a>
-        </div>
-
-    </section>
-
-    <!-- Events Section -->
-    <section id="events" class="events">
-
-        <h2>Upcoming Events</h2>
-
-        <p class="section-text">
-            Explore exciting events happening at your campus.
-        </p>
-
-        <div class="event-container">
-
-            <div class="event-card">
-                <h3>Tech Fest</h3>
-                <p>Explore technology, innovation and coding competitions.</p>
-                <p><strong>Date:</strong> Coming Soon</p>
-                <button>Register Now</button>
-            </div>
-
-            <div class="event-card">
-                <h3>Cultural Fest</h3>
-                <p>Celebrate music, dance, art and creativity.</p>
-                <p><strong>Date:</strong> Coming Soon</p>
-                <button>Register Now</button>
-            </div>
-
-            <div class="event-card">
-                <h3>Sports Meet</h3>
-                <p>Show your talent and participate in exciting sports.</p>
-                <p><strong>Date:</strong> Coming Soon</p>
-                <button>Register Now</button>
-            </div>
-
-        </div>
-
-    </section>
-
-    <!-- About Section -->
-    <section id="about" class="about">
-        <h2>About CampusEvents</h2>
-
-        <p>
-            CampusEvents is a college event management platform
-            designed to make discovering and participating in
-            college events easier for students.
-        </p>
-    </section>
-
-    <!-- Contact Section -->
-    <section id="contact" class="contact">
-        <h2>Contact Us</h2>
-        <p>Have questions? Get in touch with us.</p>
-        <p>Email: campusevents@example.com</p>
-    </section>
-
-    <!-- Footer -->
-    <footer>
-        <p>© 2026 CampusEvents. All Rights Reserved.</p>
-    </footer>
-    <!-- Registration Form Popup -->
-    <div id="registrationModal" class="modal">
-        <div class="modal-content">
-
-            <span class="close-btn" id="closeModal">&times;</span>
-
-            <h2>Event Registration</h2>
-
-            <form id="registrationForm">
-
-                <label>Student Name</label>
-                <input type="text" id="studentName"
-                    placeholder="Enter your name" required>
-
-                <label>Email Address</label>
-                <input type="email" id="studentEmail"
-                    placeholder="Enter your email" required>
-
-                <label>College Name</label>
-                <input type="text" id="collegeName"
-                    placeholder="Enter your college name" required>
-
-                <label>Select Event</label>
-                <select id="selectedEvent" required>
-                    <option value="">Choose an event</option>
-                    <option value="Tech Fest">Tech Fest</option>
-                    <option value="Cultural Fest">Cultural Fest</option>
-                    <option value="Sports Meet">Sports Meet</option>
-                </select>
-
-                <button type="submit">Submit Registration</button>
-
-            </form>
-
-        </div>
-
+  <!-- Home Section -->
+  <section id="home" class="hero">
+    <div class="hero-content">
+      <h1>Discover. Participate. Celebrate.</h1>
+      <p>
+        Your one-stop platform to explore college events, register for activities and create unforgettable memories.
+      </p>
+      <button type="button" class="main-btn" data-open-modal>Register Now</button>
     </div>
-        
+  </section>
 
-    <!-- Connect JavaScript file -->
-    <script src="script.js"></script>
+  <!-- Events Section -->
+  <section id="events" class="events">
+    <h2>Upcoming Events</h2>
+    <p class="section-text">Explore exciting events happening at your campus.</p>
+    <div class="event-container">
+      <div class="event-card">
+        <h3>Tech Fest</h3>
+        <p>Explore technology, innovation and coding competitions.</p>
+        <p><strong>Date:</strong> Coming Soon</p>
+        <button type="button" data-event="Tech Fest">Register Now</button>
+      </div>
+      <div class="event-card">
+        <h3>Cultural Fest</h3>
+        <p>Celebrate music, dance, art and creativity.</p>
+        <p><strong>Date:</strong> Coming Soon</p>
+        <button type="button" data-event="Cultural Fest">Register Now</button>
+      </div>
+      <div class="event-card">
+        <h3>Sports Meet</h3>
+        <p>Show your talent and participate in exciting sports.</p>
+        <p><strong>Date:</strong> Coming Soon</p>
+        <button type="button" data-event="Sports Meet">Register Now</button>
+      </div>
+    </div>
+  </section>
 
+  <!-- About Section -->
+  <section id="about" class="about">
+    <h2>About CampusEvents</h2>
+    <p>
+      CampusEvents is a college event management platform designed to make discovering and participating in college events easier for students.
+    </p>
+  </section>
+
+  <!-- Contact Section -->
+  <section id="contact" class="contact">
+    <h2>Contact Us</h2>
+    <p>Have questions? Get in touch with us.</p>
+    <p>Email: <a href="mailto:campusevents@example.com">campusevents@example.com</a></p>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <p>&copy; 2026 CampusEvents. All Rights Reserved.</p>
+  </footer>
+
+  <!-- Registration Form Popup -->
+  <div id="registrationModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="modal-content">
+      <button type="button" class="close-btn" id="closeModal" aria-label="Close registration modal">&times;</button>
+      <h2 id="modalTitle">Event Registration</h2>
+      <form id="registrationForm">
+        <label for="studentName">Student Name</label>
+        <input type="text" id="studentName" name="studentName" placeholder="Enter your name" required>
+
+        <label for="studentEmail">Email Address</label>
+        <input type="email" id="studentEmail" name="studentEmail" placeholder="Enter your email" required>
+
+        <label for="collegeName">College Name</label>
+        <input type="text" id="collegeName" name="collegeName" placeholder="Enter your college name" required>
+
+        <label for="selectedEvent">Select Event</label>
+        <select id="selectedEvent" name="selectedEvent" required>
+          <option value="">Choose an event</option>
+          <option value="Tech Fest">Tech Fest</option>
+          <option value="Cultural Fest">Cultural Fest</option>
+          <option value="Sports Meet">Sports Meet</option>
+        </select>
+
+        <button type="submit">Submit Registration</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Connect JavaScript file -->
+  <script src="script.js"></script>
 </body>
 </html>
