@@ -15,8 +15,8 @@
 
     <!-- Navigation Bar -->
     <header>
-        <nav class="navbar" aria-label="Primary Navigation">
-            <a href="#home" class="logo">CampusEvents</a>
+        <nav class="navbar">
+            <h2 class="logo">CampusEvents</h2>
 
             <ul class="nav-links">
                 <li><a href="#home">Home</a></li>
@@ -29,96 +29,96 @@
         </nav>
     </header>
 
-    <main>
-        <!-- Home Section -->
-        <section id="home" class="hero" aria-labelledby="hero-heading">
-            <div class="hero-content">
-                <h1 id="hero-heading">Discover. Participate. Celebrate.</h1>
-
-                <p>
-                    Your one-stop platform to explore college events,
-                    register for activities, and create unforgettable memories.
-                </p>
-
-                <a href="#events" class="main-btn">Explore Events</a>
-            </div>
-        </section>
-
-        <!-- Events Section -->
-        <section id="events" class="events" aria-labelledby="events-heading">
-            <h2 id="events-heading">Upcoming Events</h2>
-
-            <p class="section-text">
-                Explore exciting events happening at your campus.
-            </p>
-
-            <div class="event-container">
-                <article class="event-card">
-                    <h3>Tech Fest</h3>
-                    <p>Explore technology, innovation, and coding competitions.</p>
-                    <p><strong>Date:</strong> Coming Soon</p>
-                    <button type="button" class="register-btn" data-event="Tech Fest">Register Now</button>
-                </article>
-
-                <article class="event-card">
-                    <h3>Cultural Fest</h3>
-                    <p>Celebrate music, dance, art, and creativity.</p>
-                    <p><strong>Date:</strong> Coming Soon</p>
-                    <button type="button" class="register-btn" data-event="Cultural Fest">Register Now</button>
-                </article>
-
-                <article class="event-card">
-                    <h3>Sports Meet</h3>
-                    <p>Show your talent and participate in exciting sports.</p>
-                    <p><strong>Date:</strong> Coming Soon</p>
-                    <button type="button" class="register-btn" data-event="Sports Meet">Register Now</button>
-                </article>
-            </div>
-        </section>
-
-        <!-- About Section -->
-        <section id="about" class="about" aria-labelledby="about-heading">
-            <h2 id="about-heading">About CampusEvents</h2>
+    <!-- Home Section -->
+    <section id="home" class="hero">
+        <div class="hero-content">
+            <h1>Discover. Participate. Celebrate.</h1>
 
             <p>
-                CampusEvents is a college event management platform
-                designed to make discovering and participating in
-                college events easier for students.
+                Your one-stop platform to explore college events,
+                register for activities and create unforgettable memories.
             </p>
-        </section>
 
-        <!-- Contact Section -->
-        <section id="contact" class="contact" aria-labelledby="contact-heading">
-            <h2 id="contact-heading">Contact Us</h2>
-            <p>Have questions? Get in touch with us.</p>
-            <p>Email: <a href="mailto:campusevents@example.com">campusevents@example.com</a></p>
-        </section>
-    </main>
+            <a href="#events" class="main-btn">Explore Events</a>
+        </div>
+    </section>
+
+    <!-- Events Section -->
+    <section id="events" class="events">
+        <h2>Upcoming Events</h2>
+
+        <p class="section-text">
+            Explore exciting events happening at your campus.
+        </p>
+
+        <div class="event-container">
+            <div class="event-card">
+                <h3>Tech Fest</h3>
+                <p>Explore technology, innovation and coding competitions.</p>
+                <p><strong>Date:</strong> Coming Soon</p>
+                <button type="button" class="register-btn" data-event="Tech Fest">Register Now</button>
+            </div>
+
+            <div class="event-card">
+                <h3>Cultural Fest</h3>
+                <p>Celebrate music, dance, art and creativity.</p>
+                <p><strong>Date:</strong> Coming Soon</p>
+                <button type="button" class="register-btn" data-event="Cultural Fest">Register Now</button>
+            </div>
+
+            <div class="event-card">
+                <h3>Sports Meet</h3>
+                <p>Show your talent and participate in exciting sports.</p>
+                <p><strong>Date:</strong> Coming Soon</p>
+                <button type="button" class="register-btn" data-event="Sports Meet">Register Now</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="about">
+        <h2>About CampusEvents</h2>
+        <p>
+            CampusEvents is a college event management platform
+            designed to make discovering and participating in
+            college events easier for students.
+        </p>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="contact">
+        <h2>Contact Us</h2>
+        <p>Have questions? Get in touch with us.</p>
+        <p>Email: campusevents@example.com</p>
+    </section>
 
     <!-- Footer -->
     <footer>
-        <p>&copy; 2026 CampusEvents. All Rights Reserved.</p>
+        <p>© 2026 CampusEvents. All Rights Reserved.</p>
     </footer>
 
     <!-- Registration Form Popup -->
-    <div id="registrationModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div id="registrationModal" class="modal" aria-hidden="true">
         <div class="modal-content">
-            <button type="button" class="close-btn" id="closeModal" aria-label="Close registration modal">&times;</button>
+            <button type="button" class="close-btn" id="closeModal" aria-label="Close modal">&times;</button>
 
-            <h2 id="modalTitle">Event Registration</h2>
+            <h2>Event Registration</h2>
 
             <form id="registrationForm">
+                <!-- Matches n8n Switch/If routing (e.g., create registration) -->
+                <input type="hidden" id="action" name="action" value="create">
+
                 <label for="studentName">Student Name</label>
                 <input type="text" id="studentName" name="studentName"
-                    placeholder="Enter your name" autocomplete="name" required>
+                    placeholder="Enter your name" required>
 
                 <label for="studentEmail">Email Address</label>
                 <input type="email" id="studentEmail" name="studentEmail"
-                    placeholder="Enter your email" autocomplete="email" required>
+                    placeholder="Enter your email" required>
 
                 <label for="collegeName">College Name</label>
                 <input type="text" id="collegeName" name="collegeName"
-                    placeholder="Enter your college name" autocomplete="organization" required>
+                    placeholder="Enter your college name" required>
 
                 <label for="selectedEvent">Select Event</label>
                 <select id="selectedEvent" name="selectedEvent" required>
@@ -128,13 +128,16 @@
                     <option value="Sports Meet">Sports Meet</option>
                 </select>
 
-                <button type="submit">Submit Registration</button>
+                <button type="submit" id="submitBtn">Submit Registration</button>
             </form>
+
+            <!-- Displays JSON/text returned by Respond to Webhook nodes -->
+            <div id="formResponse" class="form-response" role="status" aria-live="polite"></div>
         </div>
     </div>
 
     <!-- Connect JavaScript file -->
-    <script src="script.js" defer></script>
+    <script src="script.js"></script>
 
 </body>
 </html>
