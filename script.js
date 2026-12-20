@@ -39,3 +39,40 @@ registrationForm.addEventListener("submit", function(event) {
     registrationForm.reset();
     modal.style.display = "none";
 });
+const API_URL = "YOUR_N8N_PRODUCTION_WEBHOOK_URL";
+
+async function registerStudent(studentData) {
+    try {
+        const response = await fetch(API_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(studentData)
+        });
+
+        const result = await response.json();
+
+        console.log(result);
+
+        alert("Registration submitted!");
+
+    } catch (error) {
+        console.error("Error:", error);
+        alert("Registration failed!");
+    }
+}
+document.getElementById("registrationForm")
+.addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    const studentData = {
+        name: document.getElementById("name").value,
+        email: document.getElementById("email").value,
+        rollNumber: document.getElementById("rollNumber").value
+    };
+
+    registerStudent(studentData);
+
+});
