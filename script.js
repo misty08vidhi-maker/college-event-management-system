@@ -39,7 +39,7 @@ registrationForm.addEventListener("submit", function(event) {
     registrationForm.reset();
     modal.style.display = "none";
 });
-const API_URL = "YOUR_N8N_PRODUCTION_WEBHOOK_URL";
+const API_URL = "https://misty0804.app.n8n.cloud/webhook/479d8d04-fd96-4492-9f96-4f499847a2da";
 
 async function registerStudent(studentData) {
     try {
