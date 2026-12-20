@@ -1,78 +1,151 @@
+const STORAGE_KEY = "campusEventsRegistrations";
 
-// Select elements
 const registerButtons = document.querySelectorAll(".event-card button");
 const modal = document.getElementById("registrationModal");
 const closeModal = document.getElementById("closeModal");
 const selectedEvent = document.getElementById("selectedEvent");
 const registrationForm = document.getElementById("registrationForm");
+const studentNameInput = document.getElementById("studentName");
 
-// Open popup when Register Now is clicked
-registerButtons.forEach(function(button) {
-    button.addEventListener("click", function() {
+let lastFocusedButton = null;
 
-        const eventName = this.parentElement.querySelector("h3").textContent;
+function getSavedRegistrations() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+}
 
+function saveRegistration(entry) {
+    const existing = getSavedRegistrations();
+    existing.push(entry);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
+}
+
+function getOrCreateConfirmationBanner() {
+    let banner = document.getElementById("registrationConfirmation");
+    if (banner) return banner;
+
+    banner = document.createElement("div");
+    banner.id = "registrationConfirmation";
+    banner.className = "confirmation-banner";
+    banner.setAttribute("role", "status");
+    banner.setAttribute("aria-live", "polite");
+
+    const eventsSection = document.getElementById("events");
+    const container = eventsSection?.querySelector(".event-container");
+
+    if (eventsSection && container) {
+        eventsSection.insertBefore(banner, container);
+    } else if (eventsSection) {
+        eventsSection.prepend(banner);
+    } else {
+        document.body.prepend(banner);
+    }
+
+    return banner;
+}
+
+function showConfirmationMessage(entry) {
+    const banner = getOrCreateConfirmationBanner();
+    banner.innerHTML = "";
+
+    const text = document.createElement("span");
+    text.textContent = `Registration confirmed for ${entry.studentName} (${entry.selectedEvent}).`;
+
+    const dismissBtn = document.createElement("button");
+    dismissBtn.type = "button";
+    dismissBtn.className = "confirmation-dismiss";
+    dismissBtn.setAttribute("aria-label", "Dismiss confirmation");
+    dismissBtn.textContent = "×";
+    dismissBtn.addEventListener("click", () => {
+        banner.hidden = true;
+    });
+
+    banner.append(text, dismissBtn);
+    banner.hidden = false;
+}
+
+function openModal(eventName, triggerButton) {
+    if (!modal) return;
+
+    lastFocusedButton = triggerButton || null;
+    if (selectedEvent && eventName) {
         selectedEvent.value = eventName;
-        modal.style.display = "flex";
+    }
 
+    modal.hidden = false;
+    modal.style.display = "flex";
+
+    if (studentNameInput) {
+        studentNameInput.focus();
+    }
+}
+
+function closeRegistrationModal() {
+    if (!modal) return;
+
+    modal.style.display = "none";
+    modal.hidden = true;
+
+    if (lastFocusedButton) {
+        lastFocusedButton.focus();
+        lastFocusedButton = null;
+    }
+}
+
+registerButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+        const card = button.closest(".event-card");
+        const eventName =
+            button.dataset.event ||
+            card?.querySelector("h3")?.textContent?.trim() ||
+            "";
+
+        openModal(eventName, button);
     });
 });
 
-// Close popup using ×
-closeModal.addEventListener("click", function() {
-    modal.style.display = "none";
-});
+closeModal?.addEventListener("click", closeRegistrationModal);
 
-// Close popup when clicking outside the card
-modal.addEventListener("click", function(event) {
+modal?.addEventListener("click", (event) => {
     if (event.target === modal) {
-        modal.style.display = "none";
+        closeRegistrationModal();
     }
 });
 
-// Handle form submission
-registrationForm.addEventListener("submit", function(event) {
-    event.preventDefault();
-
-    alert("Registration submitted successfully!");
-
-    registrationForm.reset();
-    modal.style.display = "none";
-});
-const API_URL = "YOUR_N8N_PRODUCTION_WEBHOOK_URL";
-
-async function registerStudent(studentData) {
-    try {
-        const response = await fetch(API_URL, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(studentData)
-        });
-
-        const result = await response.json();
-
-        console.log(result);
-
-        alert("Registration submitted!");
-
-    } catch (error) {
-        console.error("Error:", error);
-        alert("Registration failed!");
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && modal && !modal.hidden) {
+        closeRegistrationModal();
     }
-}
-document.getElementById("registrationForm")
-.addEventListener("submit", function(event) {
+});
 
+registrationForm?.addEventListener("submit", (event) => {
     event.preventDefault();
 
-    const studentData = {
-        name: document.getElementById("name").value,
-        email: document.getElementById("email").value,
-        rollNumber: document.getElementById("rollNumber").value
+    const formData = new FormData(registrationForm);
+    const registration = {
+        studentName: String(formData.get("studentName") || "").trim(),
+        studentEmail: String(formData.get("studentEmail") || "").trim(),
+        collegeName: String(formData.get("collegeName") || "").trim(),
+        selectedEvent: String(formData.get("selectedEvent") || "").trim(),
+        submittedAt: new Date().toISOString(),
     };
 
-    registerStudent(studentData);
+    if (
+        !registration.studentName ||
+        !registration.studentEmail ||
+        !registration.collegeName ||
+        !registration.selectedEvent
+    ) {
+        return;
+    }
 
+    saveRegistration(registration);
+    registrationForm.reset();
+    closeRegistrationModal();
+    showConfirmationMessage(registration);
 });
