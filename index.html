@@ -15,8 +15,8 @@
 
     <!-- Navigation Bar -->
     <header>
-        <nav class="navbar">
-            <h2 class="logo">CampusEvents</h2>
+        <nav class="navbar" aria-label="Primary Navigation">
+            <a href="#home" class="logo">CampusEvents</a>
 
             <ul class="nav-links">
                 <li><a href="#home">Home</a></li>
@@ -29,104 +29,99 @@
         </nav>
     </header>
 
-    <!-- Home Section -->
-    <section id="home" class="hero">
+    <main>
+        <!-- Home Section -->
+        <section id="home" class="hero" aria-labelledby="hero-heading">
+            <div class="hero-content">
+                <h1 id="hero-heading">Discover. Participate. Celebrate.</h1>
 
-        <div class="hero-content">
-            <h1>Discover. Participate. Celebrate.</h1>
+                <p>
+                    Your one-stop platform to explore college events,
+                    register for activities, and create unforgettable memories.
+                </p>
 
-            <p>
-                Your one-stop platform to explore college events,
-                register for activities and create unforgettable memories.
+                <a href="#events" class="main-btn">Explore Events</a>
+            </div>
+        </section>
+
+        <!-- Events Section -->
+        <section id="events" class="events" aria-labelledby="events-heading">
+            <h2 id="events-heading">Upcoming Events</h2>
+
+            <p class="section-text">
+                Explore exciting events happening at your campus.
             </p>
 
-            <a href="#events" class="main-btn">Explore Events</a>
-        </div>
+            <div class="event-container">
+                <article class="event-card">
+                    <h3>Tech Fest</h3>
+                    <p>Explore technology, innovation, and coding competitions.</p>
+                    <p><strong>Date:</strong> Coming Soon</p>
+                    <button type="button" class="register-btn" data-event="Tech Fest">Register Now</button>
+                </article>
 
-    </section>
+                <article class="event-card">
+                    <h3>Cultural Fest</h3>
+                    <p>Celebrate music, dance, art, and creativity.</p>
+                    <p><strong>Date:</strong> Coming Soon</p>
+                    <button type="button" class="register-btn" data-event="Cultural Fest">Register Now</button>
+                </article>
 
-    <!-- Events Section -->
-    <section id="events" class="events">
-
-        <h2>Upcoming Events</h2>
-
-        <p class="section-text">
-            Explore exciting events happening at your campus.
-        </p>
-
-        <div class="event-container">
-
-            <div class="event-card">
-                <h3>Tech Fest</h3>
-                <p>Explore technology, innovation and coding competitions.</p>
-                <p><strong>Date:</strong> Coming Soon</p>
-                <button>Register Now</button>
+                <article class="event-card">
+                    <h3>Sports Meet</h3>
+                    <p>Show your talent and participate in exciting sports.</p>
+                    <p><strong>Date:</strong> Coming Soon</p>
+                    <button type="button" class="register-btn" data-event="Sports Meet">Register Now</button>
+                </article>
             </div>
+        </section>
 
-            <div class="event-card">
-                <h3>Cultural Fest</h3>
-                <p>Celebrate music, dance, art and creativity.</p>
-                <p><strong>Date:</strong> Coming Soon</p>
-                <button>Register Now</button>
-            </div>
+        <!-- About Section -->
+        <section id="about" class="about" aria-labelledby="about-heading">
+            <h2 id="about-heading">About CampusEvents</h2>
 
-            <div class="event-card">
-                <h3>Sports Meet</h3>
-                <p>Show your talent and participate in exciting sports.</p>
-                <p><strong>Date:</strong> Coming Soon</p>
-                <button>Register Now</button>
-            </div>
+            <p>
+                CampusEvents is a college event management platform
+                designed to make discovering and participating in
+                college events easier for students.
+            </p>
+        </section>
 
-        </div>
-
-    </section>
-
-    <!-- About Section -->
-    <section id="about" class="about">
-        <h2>About CampusEvents</h2>
-
-        <p>
-            CampusEvents is a college event management platform
-            designed to make discovering and participating in
-            college events easier for students.
-        </p>
-    </section>
-
-    <!-- Contact Section -->
-    <section id="contact" class="contact">
-        <h2>Contact Us</h2>
-        <p>Have questions? Get in touch with us.</p>
-        <p>Email: campusevents@example.com</p>
-    </section>
+        <!-- Contact Section -->
+        <section id="contact" class="contact" aria-labelledby="contact-heading">
+            <h2 id="contact-heading">Contact Us</h2>
+            <p>Have questions? Get in touch with us.</p>
+            <p>Email: <a href="mailto:campusevents@example.com">campusevents@example.com</a></p>
+        </section>
+    </main>
 
     <!-- Footer -->
     <footer>
-        <p>© 2026 CampusEvents. All Rights Reserved.</p>
+        <p>&copy; 2026 CampusEvents. All Rights Reserved.</p>
     </footer>
+
     <!-- Registration Form Popup -->
-    <div id="registrationModal" class="modal">
+    <div id="registrationModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
         <div class="modal-content">
+            <button type="button" class="close-btn" id="closeModal" aria-label="Close registration modal">&times;</button>
 
-            <span class="close-btn" id="closeModal">&times;</span>
-
-            <h2>Event Registration</h2>
+            <h2 id="modalTitle">Event Registration</h2>
 
             <form id="registrationForm">
+                <label for="studentName">Student Name</label>
+                <input type="text" id="studentName" name="studentName"
+                    placeholder="Enter your name" autocomplete="name" required>
 
-                <label>Student Name</label>
-                <input type="text" id="studentName"
-                    placeholder="Enter your name" required>
+                <label for="studentEmail">Email Address</label>
+                <input type="email" id="studentEmail" name="studentEmail"
+                    placeholder="Enter your email" autocomplete="email" required>
 
-                <label>Email Address</label>
-                <input type="email" id="studentEmail"
-                    placeholder="Enter your email" required>
+                <label for="collegeName">College Name</label>
+                <input type="text" id="collegeName" name="collegeName"
+                    placeholder="Enter your college name" autocomplete="organization" required>
 
-                <label>College Name</label>
-                <input type="text" id="collegeName"
-                    placeholder="Enter your college name" required>
-
-                <label>Select Event</label>
-                <select id="selectedEvent" required>
+                <label for="selectedEvent">Select Event</label>
+                <select id="selectedEvent" name="selectedEvent" required>
                     <option value="">Choose an event</option>
                     <option value="Tech Fest">Tech Fest</option>
                     <option value="Cultural Fest">Cultural Fest</option>
@@ -134,16 +129,12 @@
                 </select>
 
                 <button type="submit">Submit Registration</button>
-
             </form>
-
         </div>
-
     </div>
-        
 
     <!-- Connect JavaScript file -->
-    <script src="script.js"></script>
+    <script src="script.js" defer></script>
 
 </body>
 </html>
