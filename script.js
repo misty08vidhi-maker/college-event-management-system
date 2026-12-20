@@ -1,5 +1,6 @@
 // ---------- Data describing the workflow ----------
-
+const n8n_URL =
+  "https://misty0804.app.n8n.cloud/webhook/479d8d04-fd96-4492-9f96-4f499847a2da";
 const EVENT_CATALOG = [
   {
     id: "tech-fest",
