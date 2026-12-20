@@ -1,143 +1,233 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>College Event Management</title>
-
-    <!-- Connect CSS file -->
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>College Event Management – Workflow Documentation</title>
+  <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-
-    <!-- Navigation Bar -->
-    <header>
-        <nav class="navbar">
-            <h2 class="logo">CampusEvents</h2>
-
-            <ul class="nav-links">
-                <li><a href="#home">Home</a></li>
-                <li><a href="#events">Events</a></li>
-                <li><a href="#about">About</a></li>
-                <li><a href="#contact">Contact</a></li>
-            </ul>
-
-            <a href="#events" class="nav-btn">Explore Events</a>
-        </nav>
-    </header>
-
-    <!-- Home Section -->
-    <section id="home" class="hero">
-        <div class="hero-content">
-            <h1>Discover. Participate. Celebrate.</h1>
-
-            <p>
-                Your one-stop platform to explore college events,
-                register for activities and create unforgettable memories.
-            </p>
-
-            <a href="#events" class="main-btn">Explore Events</a>
-        </div>
-    </section>
-
-    <!-- Events Section -->
-    <section id="events" class="events">
-        <h2>Upcoming Events</h2>
-
-        <p class="section-text">
-            Explore exciting events happening at your campus.
-        </p>
-
-        <div class="event-container">
-            <div class="event-card">
-                <h3>Tech Fest</h3>
-                <p>Explore technology, innovation and coding competitions.</p>
-                <p><strong>Date:</strong> Coming Soon</p>
-                <button type="button" class="register-btn" data-event="Tech Fest">Register Now</button>
-            </div>
-
-            <div class="event-card">
-                <h3>Cultural Fest</h3>
-                <p>Celebrate music, dance, art and creativity.</p>
-                <p><strong>Date:</strong> Coming Soon</p>
-                <button type="button" class="register-btn" data-event="Cultural Fest">Register Now</button>
-            </div>
-
-            <div class="event-card">
-                <h3>Sports Meet</h3>
-                <p>Show your talent and participate in exciting sports.</p>
-                <p><strong>Date:</strong> Coming Soon</p>
-                <button type="button" class="register-btn" data-event="Sports Meet">Register Now</button>
-            </div>
-        </div>
-    </section>
-
-    <!-- About Section -->
-    <section id="about" class="about">
-        <h2>About CampusEvents</h2>
-        <p>
-            CampusEvents is a college event management platform
-            designed to make discovering and participating in
-            college events easier for students.
-        </p>
-    </section>
-
-    <!-- Contact Section -->
-    <section id="contact" class="contact">
-        <h2>Contact Us</h2>
-        <p>Have questions? Get in touch with us.</p>
-        <p>Email: campusevents@example.com</p>
-    </section>
-
-    <!-- Footer -->
-    <footer>
-        <p>© 2026 CampusEvents. All Rights Reserved.</p>
-    </footer>
-
-    <!-- Registration Form Popup -->
-    <div id="registrationModal" class="modal" aria-hidden="true">
-        <div class="modal-content">
-            <button type="button" class="close-btn" id="closeModal" aria-label="Close modal">&times;</button>
-
-            <h2>Event Registration</h2>
-
-            <form id="registrationForm">
-                <!-- Matches n8n Switch/If routing (e.g., create registration) -->
-                <input type="hidden" id="action" name="action" value="create">
-
-                <label for="studentName">Student Name</label>
-                <input type="text" id="studentName" name="studentName"
-                    placeholder="Enter your name" required>
-
-                <label for="studentEmail">Email Address</label>
-                <input type="email" id="studentEmail" name="studentEmail"
-                    placeholder="Enter your email" required>
-
-                <label for="collegeName">College Name</label>
-                <input type="text" id="collegeName" name="collegeName"
-                    placeholder="Enter your college name" required>
-
-                <label for="selectedEvent">Select Event</label>
-                <select id="selectedEvent" name="selectedEvent" required>
-                    <option value="">Choose an event</option>
-                    <option value="Tech Fest">Tech Fest</option>
-                    <option value="Cultural Fest">Cultural Fest</option>
-                    <option value="Sports Meet">Sports Meet</option>
-                </select>
-
-                <button type="submit" id="submitBtn">Submit Registration</button>
-            </form>
-
-            <!-- Displays JSON/text returned by Respond to Webhook nodes -->
-            <div id="formResponse" class="form-response" role="status" aria-live="polite"></div>
-        </div>
+  <header class="hero">
+    <h1>College Event Management System</h1>
+    <p>Documentation for the n8n workflow <strong>"My workflow"</strong> – a single webhook API for student registration and event management, backed by Supabase.</p>
+    <div class="badges">
+      <span class="badge">30 nodes</span>
+      <span class="badge">1 Webhook (POST)</span>
+      <span class="badge">Supabase (OAuth2)</span>
+      <span class="badge">Published</span>
     </div>
+  </header>
 
-    <!-- Connect JavaScript file -->
-    <script src="script.js"></script>
+  <nav class="tabs" id="tabs" aria-label="Documentation sections">
+    <button type="button" class="tab active" data-target="overview">Overview</button>
+    <button type="button" class="tab" data-target="flow">Flow Diagram</button>
+    <button type="button" class="tab" data-target="actions">Actions &amp; Payloads</button>
+    <button type="button" class="tab" data-target="nodes">Node Reference</button>
+    <button type="button" class="tab" data-target="issues">Known Issues</button>
+    <button type="button" class="tab" data-target="tester">Request Builder</button>
+  </nav>
 
+  <main>
+    <section id="overview" class="panel active">
+      <h2>Overview</h2>
+      <p>The workflow exposes one endpoint. Every request is a JSON <code>POST</code> whose <code>action</code> field decides what happens. Each branch validates its input and answers through a <em>Respond to Webhook</em> node.</p>
+      <div class="grid">
+        <div class="card">
+          <h3>Endpoint</h3>
+          <p><code>POST https://misty0804.app.n8n.cloud/webhook/479d8d04-fd96-4492-9f96-4f499847a2da</code></p>
+          <p>Response mode: <em>Respond to Webhook node</em></p>
+        </div>
+        <div class="card">
+          <h3>Database</h3>
+          <p>Supabase project <code>xnkruvlqpukcsbbidtsk</code></p>
+          <ul>
+            <li>Student table: <code>student registration</code> / <code>student registeration</code></li>
+            <li>Event table: <code>Events table</code></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Supported actions</h3>
+          <ul>
+            <li><code>registration</code> – register a student</li>
+            <li><code>events</code> → <code>create</code> – add an event</li>
+            <li><code>events</code> → <code>update</code> – edit an event</li>
+            <li><code>events</code> → <code>get</code> – fetch one event</li>
+          </ul>
+        </div>
+      </div>
+      <h3>How routing works</h3>
+      <ol>
+        <li><strong>Webhook</strong> receives the POST.</li>
+        <li><strong>If</strong> checks <code>body.action</code> is not empty; otherwise it replies "please fill in all required fields".</li>
+        <li><strong>Switch1</strong> sends <code>registration</code> to the student flow and <code>events</code> to the event flow.</li>
+        <li>In the event flow, <strong>Switch</strong> uses the same <code>action</code> field again (<code>create</code>, <code>update</code>, <code>get</code>, <code>getAll</code>).</li>
+      </ol>
+    </section>
+
+    <section id="flow" class="panel">
+      <h2>Flow Diagram</h2>
+      <p>Click a branch to highlight it.</p>
+      <div class="branch-buttons">
+        <button type="button" class="chip active" data-branch="all">All</button>
+        <button type="button" class="chip" data-branch="reg">Registration</button>
+        <button type="button" class="chip" data-branch="create">Create event</button>
+        <button type="button" class="chip" data-branch="update">Update event</button>
+        <button type="button" class="chip" data-branch="get">Get event</button>
+        <button type="button" class="chip" data-branch="getall">getAll</button>
+      </div>
+      <div class="flow" id="flowDiagram">
+        <div class="step common">Webhook (POST)</div>
+        <div class="arrow">↓</div>
+        <div class="step common decision">If: action not empty?</div>
+        <div class="arrow">↓ true &nbsp;&nbsp; (false → "please fill in all required fields")</div>
+        <div class="step common decision">Switch1: registration / events</div>
+        <div class="lanes">
+          <div class="lane" data-lane="reg">
+            <h4>Registration</h4>
+            <div class="step decision">If1: studentName, studentEmail, collegeName, selectedEvent present?</div>
+            <div class="arrow small">no → "Invalid details"</div>
+            <div class="step db">Supabase: Get many rows</div>
+            <div class="step decision">If2: record exists?</div>
+            <div class="arrow small">yes → "already registered"</div>
+            <div class="step db">Supabase: Create a row</div>
+            <div class="step end">"Student Registered"</div>
+          </div>
+          <div class="lane" data-lane="events">
+            <h4>Events → Switch</h4>
+            <div class="sub" data-lane="create">
+              <h5>create</h5>
+              <div class="step decision">If5: action = create</div>
+              <div class="step decision">If3: event_name, event_data, event_venue, event_description present?</div>
+              <div class="arrow small">no → "Invalid Details"</div>
+              <div class="step db">Supabase: Create a row (Events table)</div>
+              <div class="step end">"Success"</div>
+            </div>
+            <div class="sub" data-lane="update">
+              <h5>update</h5>
+              <div class="step decision">If4: action = update</div>
+              <div class="step decision">If7: id, event_name, event_date, venue present?</div>
+              <div class="arrow small">no → "invalid data"</div>
+              <div class="step db">Supabase: Update a row</div>
+              <div class="step end">"event updated successfully"</div>
+            </div>
+            <div class="sub" data-lane="get">
+              <h5>get</h5>
+              <div class="step decision">If6: action = get</div>
+              <div class="step decision">If8: id, event_name, event_date, venue present?</div>
+              <div class="arrow small">no → "invalid data"</div>
+              <div class="step db">Supabase: Get a row</div>
+              <div class="step end">Respond to Webhook10 (JSON)</div>
+            </div>
+            <div class="sub" data-lane="getall">
+              <h5>getAll</h5>
+              <div class="step warn">Output not connected to any node</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="actions" class="panel">
+      <h2>Actions &amp; Payloads</h2>
+      <div class="accordion">
+        <details open>
+          <summary>registration</summary>
+          <pre><code>{
+  "action": "registration",
+  "studentName": "Asha Rao",
+  "studentEmail": "asha.rao@example.com",
+  "collegeName": "ABC College",
+  "selectedEvent": "Hackathon"
+}</code></pre>
+          <p>Responses: <code>Student Registered</code>, <code>already registered</code>, <code>Invalid details</code>.</p>
+        </details>
+        <details>
+          <summary>events → create</summary>
+          <pre><code>{
+  "action": "events",
+  "data": {
+    "event_name": "Tech Fest",
+    "event_data": "2026-10-15",
+    "event_venue": "Main Auditorium",
+    "event_description": "Annual coding and robotics fest"
+  }
+}</code></pre>
+          <p>Responses: <code>Success</code>, <code>Invalid Details</code>, <code>invalid</code>.</p>
+        </details>
+        <details>
+          <summary>events → update</summary>
+          <pre><code>{
+  "action": "events",
+  "data": {
+    "id": 1,
+    "event_name": "Tech Fest",
+    "event_date": "2026-10-16",
+    "venue": "Hall B"
+  }
+}</code></pre>
+          <p>Responses: <code>event updated successfully</code>, <code>invalid data</code>.</p>
+        </details>
+        <details>
+          <summary>events → get</summary>
+          <pre><code>{
+  "action": "events",
+  "data": {
+    "id": 1,
+    "event_name": "Tech Fest",
+    "event_date": "2026-10-16",
+    "venue": "Hall B"
+  }
+}</code></pre>
+          <p>Responses: the event row as JSON, or <code>invalid data</code>.</p>
+        </details>
+      </div>
+      <p class="note"><strong>Important:</strong> Switch1 reads <code>body.action</code> (<code>registration</code> or <code>events</code>), and Switch reads <code>body.action</code> again (<code>create</code>, <code>update</code>, <code>get</code>, <code>getAll</code>). See Known Issues for how to fix this conflict in n8n.</p>
+    </section>
+
+    <section id="nodes" class="panel">
+      <h2>Node Reference</h2>
+      <input type="search" id="nodeSearch" placeholder="Search nodes, types or purposes...">
+      <table id="nodeTable">
+        <thead>
+          <tr><th>Node</th><th>Type</th><th>Purpose</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section id="issues" class="panel">
+      <h2>Known Issues &amp; Suggestions</h2>
+      <ul class="issues" id="issueList"></ul>
+    </section>
+
+    <section id="tester" class="panel">
+      <h2>Request Builder</h2>
+      <p>Builds a request for the webhook. Sending requires the n8n workflow to allow browser requests (CORS) and accept the chosen payload shape.</p>
+      <div class="form">
+        <label for="rbAction">Action</label>
+        <select id="rbAction">
+          <option value="registration">registration</option>
+          <option value="create">events → create</option>
+          <option value="update">events → update</option>
+          <option value="get">events → get</option>
+        </select>
+
+        <div id="rbFields"></div>
+
+        <label for="rbUrl">Webhook URL</label>
+        <input id="rbUrl" type="text" value="https://misty0804.app.n8n.cloud/webhook/479d8d04-fd96-4492-9f96-4f499847a2da">
+
+        <div class="row">
+          <button type="button" id="rbBuild" class="primary">Build JSON</button>
+          <button type="button" id="rbCopy">Copy cURL</button>
+          <button type="button" id="rbSend">Send</button>
+        </div>
+        <pre id="rbOutput"><code>Click "Build JSON"</code></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer>Generated from n8n workflow 7SlPKw4hFFNUtAnW · College Event Management System</footer>
+  <script src="script.js"></script>
 </body>
 </html>
