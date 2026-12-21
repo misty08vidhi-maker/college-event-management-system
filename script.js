@@ -1,5 +1,6 @@
 // ---------- Data describing the workflow ----------
-const webhookUrl = import.meta.env.VITE_N8N_WEBHOOK_URL;
+const N8N_WEBHOOK_URL = "https://your-n8n-instance.com";
+
 // Optional alias if any older code/diagram expects API_URL
 const API_URL = n8n_webhookURL;
 
