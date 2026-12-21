@@ -1,5 +1,5 @@
 // ---------- Data describing the workflow ----------
-fetch(https://misty0804.app.n8n.cloud/webhook/479d8d04-fd96-4492-9f96-4f499847a2da);
+const N8N_WEBHOOK_URL="https://misty0804.app.n8n.cloud/webhook/479d8d04-fd96-4492-9f96-4f499847a2da";
 // Optional alias if any older code/diagram expects API_URL
 const API_URL = n8n_webhookURL;
 
