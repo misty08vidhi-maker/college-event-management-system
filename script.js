@@ -1,7 +1,8 @@
 // ---------- Data describing the workflow ----------
-n8n_webhookURL="https://misty0804.app.n8n.cloud/webhook/479d8d04-fd96-4492-9f96-4f499847a2da";
+const N8N_WEBHOOK_URL =
+  "https://misty0804.app.n8n.cloud/webhook/479d8d04-fd96-4492-9f96-4f499847a2da";
 // Optional alias if any older code/diagram expects API_URL
-const API_URL = n8n_webhookURL;
+const API_URL = N8N_WEBHOOK_URL;
 
 const EVENT_CATALOG = [
   {
@@ -55,19 +56,35 @@ const subEventsContainer = document.getElementById("subEventsContainer");
 const backToEventsBtn = document.getElementById("backToEventsBtn");
 const filterButtons = document.querySelectorAll(".filter-btn");
 
+function formDataToPayload(formData) {
+  const payload = {};
+  for (const [key, value] of formData.entries()) {
+    if (Object.prototype.hasOwnProperty.call(payload, key)) {
+      payload[key] = Array.isArray(payload[key])
+        ? [...payload[key], value]
+        : [payload[key], value];
+    } else {
+      payload[key] = value;
+    }
+  }
+  payload.submittedAt = new Date().toISOString();
+  return payload;
+}
+
 // ---------- Registration submit handler ----------
 if (registrationForm) {
   registrationForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    const targetUrl = API_URL || n8n_webhookURL;
+    const targetUrl = (API_URL || N8N_WEBHOOK_URL || "").trim();
     if (!targetUrl) {
       console.error("Missing webhook/API URL.");
+      alert("Configuration error: webhook URL is missing.");
       return;
     }
 
     const formData = new FormData(registrationForm);
-    const payload = Object.fromEntries(formData.entries());
+    const payload = formDataToPayload(formData);
 
     if (submitButton) {
       submitButton.disabled = true;
@@ -80,8 +97,11 @@ if (registrationForm) {
         body: JSON.stringify(payload)
       });
 
+      const responseText = await response.text();
       if (!response.ok) {
-        throw new Error(`Registration failed with status ${response.status}`);
+        throw new Error(
+          `Registration failed with status ${response.status}: ${responseText}`
+        );
       }
 
       registrationForm.reset();
